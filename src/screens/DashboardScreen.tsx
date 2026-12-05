@@ -11,6 +11,7 @@ import {
 import { colors } from '../theme';
 import { Alumno, miPerfil } from '../api/alumnos';
 import { Postulacion, misPostulaciones } from '../api/postulaciones';
+import PerfilScreen from './PerfilScreen';
 
 type Props = {
   onVerVacantes: () => void;
@@ -35,6 +36,7 @@ export default function DashboardScreen({ onVerVacantes, onCerrarSesion }: Props
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
   const [error, setError] = useState('');
+  const [verPerfil, setVerPerfil] = useState(false);
 
   const cargar = useCallback(async (esRefresco: boolean) => {
     if (esRefresco) {
@@ -59,6 +61,18 @@ export default function DashboardScreen({ onVerVacantes, onCerrarSesion }: Props
     cargar(false);
   }, [cargar]);
 
+  if (verPerfil && perfil) {
+    return (
+      <PerfilScreen
+        perfil={perfil}
+        onVolver={() => {
+          setVerPerfil(false);
+          cargar(true);
+        }}
+      />
+    );
+  }
+
   const nombre = perfil ? perfil.nombreCompleto.split(' ')[0] : 'Estudiante';
   const enRevision = postulaciones.filter((p) => p.estado === 'EN_REVISION').length;
   const recientes = postulaciones.slice(0, 3);
@@ -74,8 +88,13 @@ export default function DashboardScreen({ onVerVacantes, onCerrarSesion }: Props
       <View style={styles.header}>
         <View style={styles.headerFila}>
           <Text style={styles.saludo}>¡Hola, {nombre}! 👋</Text>
-          <Pressable onPress={onCerrarSesion} style={styles.salir}>
-            <Text style={styles.salirTexto}>Salir</Text>
+          {perfil && (
+            <Pressable onPress={() => setVerPerfil(true)} style={styles.botonHeader}>
+              <Text style={styles.botonHeaderTexto}>Perfil</Text>
+            </Pressable>
+          )}
+          <Pressable onPress={onCerrarSesion} style={styles.botonHeader}>
+            <Text style={styles.botonHeaderTexto}>Salir</Text>
           </Pressable>
         </View>
         <Text style={styles.subtitulo}>
@@ -144,15 +163,15 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 20,
   },
-  headerFila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  saludo: { flex: 1, fontSize: 24, fontWeight: 'bold', color: '#fff' },
-  salir: {
+  headerFila: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  saludo: { flex: 1, fontSize: 22, fontWeight: 'bold', color: '#fff' },
+  botonHeader: {
     backgroundColor: 'rgba(255,255,255,0.2)',
     borderRadius: 16,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  salirTexto: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  botonHeaderTexto: { color: '#fff', fontSize: 13, fontWeight: '600' },
   subtitulo: { fontSize: 14, color: '#DCE6F5', marginTop: 4 },
   error: { color: colors.danger, fontSize: 13, marginBottom: 12 },
   seccion: { fontSize: 18, fontWeight: '600', color: colors.text, marginBottom: 12 },
