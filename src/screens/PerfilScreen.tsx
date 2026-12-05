@@ -96,7 +96,6 @@ export default function PerfilScreen({ perfil, onVolver }: Props) {
           placeholderTextColor={colors.muted}
           multiline
         />
-        <Text style={styles.ayuda}>Sepáralas con comas. Se usan para tus recomendaciones.</Text>
 
         {error !== '' && <Text style={styles.error}>{error}</Text>}
         {mensaje !== '' && <Text style={styles.exito}>{mensaje}</Text>}
@@ -136,7 +135,6 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   multilinea: { minHeight: 90, textAlignVertical: 'top' },
-  ayuda: { fontSize: 12, color: colors.muted, marginTop: 6 },
   error: { color: colors.danger, fontSize: 13, marginTop: 14 },
   exito: { color: colors.success, fontSize: 14, fontWeight: '600', marginTop: 14 },
   boton: {

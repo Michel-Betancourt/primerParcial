@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import Expediente from '../components/Expediente';
 import {
   View,
   Text,
@@ -84,6 +85,7 @@ export default function PostulacionesScreen() {
               {!!item.comentariosEmpresa && (
                 <Text style={styles.comentario}>💬 {item.comentariosEmpresa}</Text>
               )}
+              {item.estado === 'ACEPTADO' && <Expediente idPostulacion={item.idPostulacion} />}
             </View>
           )}
           ListEmptyComponent={

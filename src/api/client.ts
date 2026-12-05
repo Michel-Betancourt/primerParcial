@@ -5,6 +5,8 @@ export const setToken = (t: string | null) => {
   token = t;
 };
 
+export const getToken = () => token;
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
