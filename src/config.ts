@@ -1,0 +1,1 @@
+export const API_URL = 'https://residencias-api-97g8.onrender.com';
