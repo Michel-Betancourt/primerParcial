@@ -21,7 +21,7 @@ PostgreSQL en Neon y un microservicio de recomendaciones (FastAPI), ambos desple
   tomadas de sus postulaciones.
 - **Vacantes:** proyectos disponibles desde la API, con búsqueda y filtro por cupo.
 - **Detalle:** descripción, objetivo, tecnologías, lugares disponibles y botón Postularse.
-- **Postulaciones:** lista de solicitudes con su estado (en revisión, aceptada, rechazada).
+- **Postulaciones:** solicitudes con su estado (en revisión, aceptada, rechazada).
 - Indicadores de carga, mensajes de error y recarga deslizando hacia abajo.
 
 ## Arquitectura
@@ -30,7 +30,7 @@ PostgreSQL en Neon y un microservicio de recomendaciones (FastAPI), ambos desple
                                         │
                                         └──► Microservicio FastAPI (Render)
 
-## Estructura del proyecto
+## Estructura
 
     App.tsx
     src/
