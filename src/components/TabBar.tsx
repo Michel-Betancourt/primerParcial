@@ -2,14 +2,17 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors } from '../theme';
 
+type Clave = 'dashboard' | 'vacantes' | 'postulaciones';
+
 type Props = {
-  activa: 'dashboard' | 'vacantes';
-  onCambiar: (pantalla: 'dashboard' | 'vacantes') => void;
+  activa: Clave;
+  onCambiar: (pantalla: Clave) => void;
 };
 
 const opciones = [
   { clave: 'dashboard', icono: '🏠', etiqueta: 'Inicio' },
   { clave: 'vacantes', icono: '💼', etiqueta: 'Vacantes' },
+  { clave: 'postulaciones', icono: '📋', etiqueta: 'Postulaciones' },
 ] as const;
 
 export default function TabBar({ activa, onCambiar }: Props) {

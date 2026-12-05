@@ -1,46 +1,134 @@
-import React from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  ActivityIndicator,
+  RefreshControl,
+  StyleSheet,
+} from 'react-native';
 import { colors } from '../theme';
-import { estudiante, avisos } from '../data/datos';
+import { Alumno, miPerfil } from '../api/alumnos';
+import { Postulacion, misPostulaciones } from '../api/postulaciones';
 
-type Props = { onVerVacantes: () => void };
+type Props = {
+  onVerVacantes: () => void;
+  onCerrarSesion: () => void;
+};
 
-export default function DashboardScreen({ onVerVacantes }: Props) {
+const textoResidencia = {
+  PENDIENTE: 'Buscando proyecto',
+  EN_PROCESO: 'Residencia en proceso',
+  FINALIZADA: 'Residencia finalizada',
+};
+const iconoResidencia = { PENDIENTE: '🔎', EN_PROCESO: '🛠️', FINALIZADA: '🎓' };
+const textoEstado = {
+  EN_REVISION: 'En revisión',
+  ACEPTADO: 'Aceptada',
+  RECHAZADO: 'Rechazada',
+};
+
+export default function DashboardScreen({ onVerVacantes, onCerrarSesion }: Props) {
+  const [perfil, setPerfil] = useState<Alumno | null>(null);
+  const [postulaciones, setPostulaciones] = useState<Postulacion[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [refrescando, setRefrescando] = useState(false);
+  const [error, setError] = useState('');
+
+  const cargar = useCallback(async (esRefresco: boolean) => {
+    if (esRefresco) {
+      setRefrescando(true);
+    } else {
+      setCargando(true);
+    }
+    setError('');
+    try {
+      const [p, lista] = await Promise.all([miPerfil(), misPostulaciones()]);
+      setPerfil(p);
+      setPostulaciones([...lista].sort((a, b) => b.idPostulacion - a.idPostulacion));
+    } catch {
+      setError('No se pudieron cargar tus datos. Desliza hacia abajo para reintentar.');
+    } finally {
+      setCargando(false);
+      setRefrescando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargar(false);
+  }, [cargar]);
+
+  const nombre = perfil ? perfil.nombreCompleto.split(' ')[0] : 'Estudiante';
+  const enRevision = postulaciones.filter((p) => p.estado === 'EN_REVISION').length;
+  const recientes = postulaciones.slice(0, 3);
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl refreshing={refrescando} onRefresh={() => cargar(true)} />
+      }
+    >
       <View style={styles.header}>
-        <Text style={styles.saludo}>¡Hola, {estudiante.nombre}! 👋</Text>
-        <Text style={styles.subtitulo}>{estudiante.carrera}</Text>
+        <View style={styles.headerFila}>
+          <Text style={styles.saludo}>¡Hola, {nombre}! 👋</Text>
+          <Pressable onPress={onCerrarSesion} style={styles.salir}>
+            <Text style={styles.salirTexto}>Salir</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.subtitulo}>
+          {perfil ? `${perfil.carrera} · Semestre ${perfil.semestre}` : 'Residencias profesionales'}
+        </Text>
       </View>
+
+      {error !== '' && <Text style={styles.error}>{error}</Text>}
 
       <Text style={styles.seccion}>Tu estado actual</Text>
-      <View style={styles.fila}>
-        <View style={[styles.indicador, { borderTopColor: colors.warning }]}>
-          <Text style={styles.indicadorValor}>🔎</Text>
-          <Text style={styles.indicadorTexto}>{estudiante.estado}</Text>
+      {cargando ? (
+        <ActivityIndicator size="large" color={colors.primary} style={{ marginVertical: 30 }} />
+      ) : (
+        <View style={styles.fila}>
+          <View style={[styles.indicador, { borderTopColor: colors.warning }]}>
+            <Text style={styles.indicadorValor}>
+              {perfil ? iconoResidencia[perfil.estadoResidencia] : '—'}
+            </Text>
+            <Text style={styles.indicadorTexto}>
+              {perfil ? textoResidencia[perfil.estadoResidencia] : 'Sin datos'}
+            </Text>
+          </View>
+          <View style={[styles.indicador, { borderTopColor: colors.danger }]}>
+            <Text style={styles.indicadorValor}>{enRevision}</Text>
+            <Text style={styles.indicadorTexto}>En revisión</Text>
+          </View>
+          <View style={[styles.indicador, { borderTopColor: colors.success }]}>
+            <Text style={styles.indicadorValor}>{postulaciones.length}</Text>
+            <Text style={styles.indicadorTexto}>Postulaciones</Text>
+          </View>
         </View>
-        <View style={[styles.indicador, { borderTopColor: colors.danger }]}>
-          <Text style={styles.indicadorValor}>{estudiante.tramitesPendientes}</Text>
-          <Text style={styles.indicadorTexto}>Trámites pendientes</Text>
-        </View>
-        <View style={[styles.indicador, { borderTopColor: colors.success }]}>
-          <Text style={styles.indicadorValor}>{estudiante.postulaciones}</Text>
-          <Text style={styles.indicadorTexto}>Postulaciones</Text>
-        </View>
-      </View>
+      )}
 
       <Pressable style={styles.boton} onPress={onVerVacantes}>
         <Text style={styles.botonTexto}>Explorar vacantes</Text>
       </Pressable>
 
       <Text style={styles.seccion}>Notificaciones recientes</Text>
-      {avisos.map((aviso) => (
-        <View key={aviso.id} style={styles.aviso}>
+      {!cargando && recientes.length === 0 && (
+        <Text style={styles.vacio}>
+          Aún no tienes notificaciones. Cuando te postules a una vacante, verás aquí su estado.
+        </Text>
+      )}
+      {recientes.map((p) => (
+        <View key={p.idPostulacion} style={styles.aviso}>
           <View style={styles.avisoCabecera}>
-            <Text style={styles.avisoTitulo}>{aviso.titulo}</Text>
-            <Text style={styles.avisoFecha}>{aviso.fecha}</Text>
+            <Text style={styles.avisoTitulo}>{p.tituloProyecto}</Text>
+            <Text style={styles.avisoFecha}>{p.fechaSolicitud}</Text>
           </View>
-          <Text style={styles.avisoDetalle}>{aviso.detalle}</Text>
+          <Text style={styles.avisoDetalle}>
+            Postulación {textoEstado[p.estado].toLowerCase()}
+            {p.comentariosEmpresa ? ` · ${p.comentariosEmpresa}` : ''}
+          </Text>
         </View>
       ))}
     </ScrollView>
@@ -56,8 +144,17 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 20,
   },
-  saludo: { fontSize: 24, fontWeight: 'bold', color: '#fff' },
+  headerFila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  saludo: { flex: 1, fontSize: 24, fontWeight: 'bold', color: '#fff' },
+  salir: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  salirTexto: { color: '#fff', fontSize: 13, fontWeight: '600' },
   subtitulo: { fontSize: 14, color: '#DCE6F5', marginTop: 4 },
+  error: { color: colors.danger, fontSize: 13, marginBottom: 12 },
   seccion: { fontSize: 18, fontWeight: '600', color: colors.text, marginBottom: 12 },
   fila: { flexDirection: 'row', gap: 10, marginBottom: 16 },
   indicador: {
@@ -80,6 +177,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   botonTexto: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  vacio: { color: colors.muted, fontSize: 13 },
   aviso: {
     backgroundColor: colors.card,
     borderRadius: 12,
