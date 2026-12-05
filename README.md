@@ -1,33 +1,43 @@
-# Residencias Profesionales: UI del estudiante
+# Residencias Profesionales: App del alumno
 
-Maquetación de la interfaz de usuario para el perfil del estudiante en una
-plataforma de gestión de residencias profesionales, desarrollada con
-React Native. Examen Parcial 1, Desarrollo de Aplicaciones Móviles Inteligentes.
+Aplicación móvil en React Native para el perfil del **alumno** de una plataforma de
+residencias profesionales. Consume una API REST propia (Spring Boot) con base de datos
+PostgreSQL en Neon y un microservicio de recomendaciones (FastAPI), ambos desplegados en Render.
 
 ## Pantallas
 
-| Dashboard | Explorador de vacantes | Detalle de vacante |
+| Login | Inicio | Vacantes |
 |---|---|---|
-| ![Dashboard](capturas/dashboard.png) | ![Vacantes](capturas/vacantes.png) | ![Detalle](capturas/detalle.png) |
+| ![Login](capturas/login.png) | ![Inicio](capturas/dashboard.png) | ![Vacantes](capturas/vacantes.png) |
 
-- **Dashboard:** bienvenida, indicadores de estado y notificaciones recientes.
-- **Explorador de vacantes:** barra de búsqueda, filtros por modalidad y lista
-  de tarjetas con proyecto, empresa, tecnologías y modalidad.
-- **Detalle de vacante:** descripción, requisitos, ubicación y botón
-  "Postularse".
+| Detalle | Postulaciones |
+|---|---|
+| ![Detalle](capturas/detalle.png) | ![Postulaciones](capturas/postulaciones.png) |
 
-## Tecnologías
+## Funcionalidades
 
-React Native, TypeScript, StyleSheet y Flexbox. La navegación se resuelve con
-renderizado condicional. Los datos son estáticos.
+- Inicio de sesión con token JWT y cierre de sesión.
+- **Inicio:** perfil del alumno, estado de residencia, contadores y notificaciones
+  tomadas de sus postulaciones.
+- **Vacantes:** proyectos disponibles desde la API, con búsqueda y filtro por cupo.
+- **Detalle:** descripción, objetivo, tecnologías, lugares disponibles y botón Postularse.
+- **Postulaciones:** lista de solicitudes con su estado (en revisión, aceptada, rechazada).
+- Indicadores de carga, mensajes de error y recarga deslizando hacia abajo.
 
-## Estructura
+## Arquitectura
+
+    App móvil (React Native) ──► API Spring Boot (Render) ──► PostgreSQL (Neon)
+                                        │
+                                        └──► Microservicio FastAPI (Render)
+
+## Estructura del proyecto
 
     App.tsx
     src/
+      api/          cliente HTTP y funciones de la API
       components/   TabBar, VacanteCard
-      data/         datos estáticos
-      screens/      Dashboard, Vacantes, DetalleVacante
+      screens/      Login, Dashboard, Vacantes, Detalle, Postulaciones
+      config.ts     URL de la API
       theme.ts      paleta de colores
 
 ## Cómo ejecutarlo
@@ -36,8 +46,10 @@ renderizado condicional. Los datos son estáticos.
     npx react-native start
     npx react-native run-android
 
-Requiere el entorno de Android configurado (JDK 17, Android Studio y un
-emulador).
+Requiere el entorno de Android configurado (JDK 17, Android Studio y un emulador).
+
+Nota: la API está en el plan gratuito de Render. Tras un periodo sin uso, la primera
+petición puede tardar cerca de un minuto en responder.
 
 ## Autor
 
