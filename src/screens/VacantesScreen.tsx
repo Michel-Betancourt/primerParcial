@@ -1,26 +1,64 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, FlatList, Pressable, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  FlatList,
+  Pressable,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native';
 import { colors } from '../theme';
-import { vacantes, Vacante } from '../data/datos';
+import {
+  Proyecto,
+  listarProyectosDisponibles,
+  tecnologias,
+  lugaresDisponibles,
+} from '../api/proyectos';
 import VacanteCard from '../components/VacanteCard';
 
-type Props = { onSeleccionar: (vacante: Vacante) => void };
+type Props = { onSeleccionar: (proyecto: Proyecto) => void };
 
-const filtros = ['Todas', 'Presencial', 'Remoto', 'Híbrido'];
+const filtros = ['Todas', 'Con cupo'];
 
 export default function VacantesScreen({ onSeleccionar }: Props) {
+  const [proyectos, setProyectos] = useState<Proyecto[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [refrescando, setRefrescando] = useState(false);
+  const [error, setError] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('Todas');
 
+  const cargar = useCallback(async (esRefresco: boolean) => {
+    if (esRefresco) {
+      setRefrescando(true);
+    } else {
+      setCargando(true);
+    }
+    setError('');
+    try {
+      setProyectos(await listarProyectosDisponibles());
+    } catch {
+      setError('No se pudieron cargar las vacantes. Revisa tu conexión e intenta de nuevo.');
+    } finally {
+      setCargando(false);
+      setRefrescando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargar(false);
+  }, [cargar]);
+
   const texto = busqueda.trim().toLowerCase();
-  const resultados = vacantes.filter((v) => {
-    const coincideModalidad = filtro === 'Todas' || v.modalidad === filtro;
+  const resultados = proyectos.filter((p) => {
+    const coincideCupo = filtro === 'Todas' || lugaresDisponibles(p) > 0;
     const coincideTexto =
       texto === '' ||
-      v.proyecto.toLowerCase().includes(texto) ||
-      v.empresa.toLowerCase().includes(texto) ||
-      v.tecnologias.some((t) => t.toLowerCase().includes(texto));
-    return coincideModalidad && coincideTexto;
+      p.titulo.toLowerCase().includes(texto) ||
+      (p.razonSocialEmpresa ?? '').toLowerCase().includes(texto) ||
+      tecnologias(p).some((t) => t.toLowerCase().includes(texto));
+    return coincideCupo && coincideTexto;
   });
 
   return (
@@ -41,23 +79,43 @@ export default function VacantesScreen({ onSeleccionar }: Props) {
               onPress={() => setFiltro(f)}
               style={[styles.filtro, filtro === f && styles.filtroActivo]}
             >
-              <Text style={[styles.filtroTexto, filtro === f && styles.filtroTextoActivo]}>{f}</Text>
+              <Text style={[styles.filtroTexto, filtro === f && styles.filtroTextoActivo]}>
+                {f}
+              </Text>
             </Pressable>
           ))}
         </View>
       </View>
 
-      <FlatList
-        data={resultados}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.lista}
-        renderItem={({ item }) => (
-          <VacanteCard vacante={item} onPress={() => onSeleccionar(item)} />
-        )}
-        ListEmptyComponent={
-          <Text style={styles.vacio}>No se encontraron vacantes con esos criterios.</Text>
-        }
-      />
+      {cargando ? (
+        <View style={styles.centro}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.aviso}>
+            Cargando vacantes... la primera vez puede tardar hasta un minuto.
+          </Text>
+        </View>
+      ) : error !== '' ? (
+        <View style={styles.centro}>
+          <Text style={styles.error}>{error}</Text>
+          <Pressable style={styles.reintentar} onPress={() => cargar(false)}>
+            <Text style={styles.reintentarTexto}>Reintentar</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <FlatList
+          data={resultados}
+          keyExtractor={(item) => String(item.idProyecto)}
+          contentContainerStyle={styles.lista}
+          refreshing={refrescando}
+          onRefresh={() => cargar(true)}
+          renderItem={({ item }) => (
+            <VacanteCard proyecto={item} onPress={() => onSeleccionar(item)} />
+          )}
+          ListEmptyComponent={
+            <Text style={styles.vacio}>No se encontraron vacantes con esos criterios.</Text>
+          }
+        />
+      )}
     </View>
   );
 }
@@ -90,4 +148,14 @@ const styles = StyleSheet.create({
   filtroTextoActivo: { color: '#fff', fontWeight: '600' },
   lista: { padding: 16, paddingTop: 8 },
   vacio: { textAlign: 'center', color: colors.muted, marginTop: 40 },
+  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  aviso: { color: colors.muted, fontSize: 13, textAlign: 'center', marginTop: 14 },
+  error: { color: colors.danger, fontSize: 14, textAlign: 'center', marginBottom: 14 },
+  reintentar: {
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingHorizontal: 22,
+    paddingVertical: 10,
+  },
+  reintentarTexto: { color: '#fff', fontWeight: '600' },
 });

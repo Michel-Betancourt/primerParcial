@@ -17,7 +17,7 @@ type Opciones = { method?: string; body?: unknown };
 
 export async function api<T>(path: string, opciones: Opciones = {}): Promise<T> {
   const controller = new AbortController();
-  // El plan gratuito de Render puede tardar ~1 minuto en despertar
+ 
   const temporizador = setTimeout(() => controller.abort(), 90000);
 
   try {
@@ -40,7 +40,7 @@ export async function api<T>(path: string, opciones: Opciones = {}): Promise<T> 
     }
 
     if (!res.ok) {
-      throw new ApiError(res.status, datos?.message ?? `Error ${res.status}`);
+      throw new ApiError(res.status, datos?.mensaje ?? datos?.message ?? `Error ${res.status}`);
     }
     return datos as T;
   } finally {

@@ -1,12 +1,41 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native';
 import { colors } from '../theme';
-import { Vacante } from '../data/datos';
+import { Proyecto, tecnologias, lugaresDisponibles } from '../api/proyectos';
+import { postular } from '../api/postulaciones';
+import { ApiError } from '../api/client';
 
-type Props = { vacante: Vacante; onVolver: () => void };
+type Props = { proyecto: Proyecto; onVolver: () => void };
 
-export default function DetalleVacanteScreen({ vacante, onVolver }: Props) {
+export default function DetalleVacanteScreen({ proyecto, onVolver }: Props) {
+  const [enviando, setEnviando] = useState(false);
   const [postulado, setPostulado] = useState(false);
+  const [error, setError] = useState('');
+  const lugares = lugaresDisponibles(proyecto);
+
+  const enviarPostulacion = async () => {
+    setError('');
+    setEnviando(true);
+    try {
+      await postular(proyecto.idProyecto);
+      setPostulado(true);
+    } catch (e) {
+      setError(
+        e instanceof ApiError
+          ? e.message
+          : 'No se pudo enviar la postulación. Intenta de nuevo.',
+      );
+    } finally {
+      setEnviando(false);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -15,54 +44,61 @@ export default function DetalleVacanteScreen({ vacante, onVolver }: Props) {
       </Pressable>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.proyecto}>{vacante.proyecto}</Text>
-        <Text style={styles.empresa}>🏢 {vacante.empresa}</Text>
+        <Text style={styles.proyecto}>{proyecto.titulo}</Text>
+        <Text style={styles.empresa}>🏢 {proyecto.razonSocialEmpresa}</Text>
 
         <View style={styles.datos}>
           <View style={styles.dato}>
-            <Text style={styles.datoEtiqueta}>Modalidad</Text>
-            <Text style={styles.datoValor}>{vacante.modalidad}</Text>
+            <Text style={styles.datoEtiqueta}>Lugares disponibles</Text>
+            <Text style={styles.datoValor}>
+              {lugares} de {proyecto.cupoAlumnos}
+            </Text>
           </View>
           <View style={styles.dato}>
-            <Text style={styles.datoEtiqueta}>Ubicación</Text>
-            <Text style={styles.datoValor}>📍 {vacante.ubicacion}</Text>
+            <Text style={styles.datoEtiqueta}>Publicado</Text>
+            <Text style={styles.datoValor}>📅 {proyecto.fechaPublicacion}</Text>
           </View>
         </View>
 
         <Text style={styles.seccion}>Descripción del proyecto</Text>
-        <Text style={styles.parrafo}>{vacante.descripcion}</Text>
+        <Text style={styles.parrafo}>{proyecto.descripcion || 'Sin descripción.'}</Text>
+
+        <Text style={styles.seccion}>Objetivo</Text>
+        <Text style={styles.parrafo}>{proyecto.objetivo || 'Sin objetivo especificado.'}</Text>
 
         <Text style={styles.seccion}>Tecnologías requeridas</Text>
         <View style={styles.chips}>
-          {vacante.tecnologias.map((tec) => (
+          {tecnologias(proyecto).map((tec) => (
             <View key={tec} style={styles.chip}>
               <Text style={styles.chipTexto}>{tec}</Text>
             </View>
           ))}
         </View>
-
-        <Text style={styles.seccion}>Requisitos</Text>
-        {vacante.requisitos.map((req) => (
-          <View key={req} style={styles.requisito}>
-            <Text style={styles.viñeta}>✓</Text>
-            <Text style={styles.requisitoTexto}>{req}</Text>
-          </View>
-        ))}
       </ScrollView>
 
       <View style={styles.pie}>
+        {error !== '' && <Text style={styles.error}>{error}</Text>}
         <Pressable
-          disabled={postulado}
-          onPress={() => setPostulado(true)}
+          disabled={postulado || enviando || lugares === 0}
+          onPress={enviarPostulacion}
           style={({ pressed }) => [
             styles.cta,
+            (postulado || lugares === 0) && styles.ctaInactivo,
             postulado && styles.ctaListo,
             pressed && styles.ctaPresionado,
           ]}
         >
-          <Text style={styles.ctaTexto}>
-            {postulado ? 'Postulación enviada ✓' : 'Postularse'}
-          </Text>
+          {enviando ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.ctaTexto}>
+              {postulado
+                ? 'Postulación enviada ✓'
+                : lugares === 0
+                ? 'Sin lugares disponibles'
+                : 'Postularse'}
+            </Text>
+          )}
         </Pressable>
       </View>
     </View>
@@ -92,21 +128,20 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { backgroundColor: '#E8EEF9', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
   chipTexto: { fontSize: 13, color: colors.primaryDark },
-  requisito: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 6 },
-  viñeta: { color: colors.success, fontWeight: 'bold', marginRight: 8 },
-  requisitoTexto: { flex: 1, fontSize: 14, color: colors.text },
   pie: {
     padding: 16,
     backgroundColor: colors.card,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
+  error: { color: colors.danger, fontSize: 13, marginBottom: 10, textAlign: 'center' },
   cta: {
     backgroundColor: colors.primary,
     borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center',
   },
+  ctaInactivo: { backgroundColor: colors.muted },
   ctaListo: { backgroundColor: colors.success },
   ctaPresionado: { opacity: 0.8 },
   ctaTexto: { color: '#fff', fontSize: 17, fontWeight: 'bold' },

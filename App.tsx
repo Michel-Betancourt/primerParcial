@@ -6,7 +6,7 @@ import VacantesScreen from './src/screens/VacantesScreen';
 import DetalleVacanteScreen from './src/screens/DetalleVacanteScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import TabBar from './src/components/TabBar';
-import { Vacante } from './src/data/datos';
+import { Proyecto } from './src/api/proyectos';
 import { Usuario } from './src/api/auth';
 import { colors } from './src/theme';
 
@@ -15,10 +15,10 @@ type Pantalla = 'dashboard' | 'vacantes' | 'detalle';
 export default function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [pantalla, setPantalla] = useState<Pantalla>('dashboard');
-  const [seleccionada, setSeleccionada] = useState<Vacante | null>(null);
+  const [seleccionado, setSeleccionado] = useState<Proyecto | null>(null);
 
-  const abrirDetalle = (vacante: Vacante) => {
-    setSeleccionada(vacante);
+  const abrirDetalle = (proyecto: Proyecto) => {
+    setSeleccionado(proyecto);
     setPantalla('detalle');
   };
 
@@ -35,9 +35,9 @@ export default function App() {
                 <DashboardScreen onVerVacantes={() => setPantalla('vacantes')} />
               )}
               {pantalla === 'vacantes' && <VacantesScreen onSeleccionar={abrirDetalle} />}
-              {pantalla === 'detalle' && seleccionada && (
+              {pantalla === 'detalle' && seleccionado && (
                 <DetalleVacanteScreen
-                  vacante={seleccionada}
+                  proyecto={seleccionado}
                   onVolver={() => setPantalla('vacantes')}
                 />
               )}
