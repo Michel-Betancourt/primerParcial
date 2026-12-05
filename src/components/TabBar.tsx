@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors } from '../theme';
 
-type Clave = 'dashboard' | 'vacantes' | 'postulaciones';
+type Clave = 'dashboard' | 'vacantes' | 'recomendaciones' | 'postulaciones';
 
 type Props = {
   activa: Clave;
@@ -12,6 +12,7 @@ type Props = {
 const opciones = [
   { clave: 'dashboard', icono: '🏠', etiqueta: 'Inicio' },
   { clave: 'vacantes', icono: '💼', etiqueta: 'Vacantes' },
+  { clave: 'recomendaciones', icono: '✨', etiqueta: 'Para ti' },
   { clave: 'postulaciones', icono: '📋', etiqueta: 'Postulaciones' },
 ] as const;
 
@@ -40,6 +41,6 @@ const styles = StyleSheet.create({
   },
   opcion: { flex: 1, alignItems: 'center' },
   icono: { fontSize: 20 },
-  etiqueta: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  etiqueta: { fontSize: 11, color: colors.muted, marginTop: 2 },
   etiquetaActiva: { color: colors.primary, fontWeight: '700' },
 });
